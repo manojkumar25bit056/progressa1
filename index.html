@@ -462,6 +462,17 @@
 
         <!-- Analytics View -->
         <section class="view" id="view-analytics">
+          <div class="panel" id="export-reports-panel" style="margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h2 style="font-size:1rem; font-weight:700;">Export Initiative Reports</h2>
+              <p class="muted-text">Download a snapshot of all initiatives for documentation and reference.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" id="btn-export-csv">Export CSV</button>
+              <button type="button" class="btn btn-secondary" id="btn-export-excel">Export Excel</button>
+              <button type="button" class="btn btn-primary" id="btn-export-pdf">Export PDF</button>
+            </div>
+          </div>
           <div class="stats-grid" id="analytics-stats"></div>
           <div class="dashboard-grid">
             <div class="panel">

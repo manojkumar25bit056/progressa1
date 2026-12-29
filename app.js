@@ -1834,3 +1834,117 @@ function renderAnalytics() {
 }
 
 renderAnalytics();
+
+// =========================
+// Admin Report Export (CSV, Excel, PDF)
+// =========================
+function updateExportVisibility() {
+  const panel = document.getElementById('export-reports-panel');
+  if (panel) panel.style.display = getCurrentRole() === 'admin' ? 'flex' : 'none';
+}
+
+function getExportRows() {
+  const headers = ['Initiative Name', 'Category', 'Status', 'Priority', 'Assigned Manager', 'Location', 'Start Date', 'Deadline', 'Progress (%)', 'Volunteers'];
+  const rows = initiatives.map((i) => [
+    i.title || '',
+    i.category || '',
+    statusLabel(i.status),
+    i.priority || 'medium',
+    i.lead || '',
+    i.location || '',
+    i.startDate || '',
+    i.due || '',
+    i.progress ?? 0,
+    i.volunteers ?? 0
+  ]);
+  return { headers, rows };
+}
+
+function downloadBlob(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('btn-export-csv')?.addEventListener('click', () => {
+  if (getCurrentRole() !== 'admin') {
+    showToast('Only Admins can export reports.');
+    return;
+  }
+  const { headers, rows } = getExportRows();
+  const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  downloadBlob(csv, 'progressa-initiatives-report.csv', 'text/csv;charset=utf-8;');
+  logActivity('Admin exported initiatives report as CSV');
+  showToast('CSV report downloaded');
+});
+
+document.getElementById('btn-export-excel')?.addEventListener('click', () => {
+  if (getCurrentRole() !== 'admin') {
+    showToast('Only Admins can export reports.');
+    return;
+  }
+  const { headers, rows } = getExportRows();
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+    <head><meta charset="UTF-8"></head>
+    <body>
+      <table border="1">
+        <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </body></html>`;
+  downloadBlob(html, 'progressa-initiatives-report.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  logActivity('Admin exported initiatives report as Excel');
+  showToast('Excel report downloaded');
+});
+
+document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
+  if (getCurrentRole() !== 'admin') {
+    showToast('Only Admins can export reports.');
+    return;
+  }
+  const { headers, rows } = getExportRows();
+  const win = window.open('', '_blank', 'width=960,height=700');
+  if (!win) {
+    showToast('Please allow pop-ups to export PDF.');
+    return;
+  }
+  win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Progressa Initiatives Report</title>
+      <style>
+        body { font-family: Inter, Arial, sans-serif; padding: 24px; color: #0f172a; }
+        h1 { font-size: 20px; margin-bottom: 4px; }
+        p { font-size: 12px; color: #64748b; margin-top: 0; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+        th { background: #f1f5f9; }
+      </style>
+    </head>
+    <body>
+      <h1>Progressa — Community Initiatives Report</h1>
+      <p>Generated on ${new Date().toLocaleString()} · Total initiatives: ${rows.length}</p>
+      <table>
+        <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${escapeHtml(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </body>
+    </html>
+  `);
+  win.document.close();
+  win.focus();
+  win.print();
+  logActivity('Admin exported initiatives report as PDF');
+  showToast('PDF print view opened');
+});
+
+updateExportVisibility();
