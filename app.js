@@ -234,6 +234,43 @@ function renderDeadlinesOverview() {
   }
 }
 
+let activityFilter = 'all';
+
+function inferActivityType(act) {
+  if (act.type) return act.type;
+  const t = (act.text || '').toLowerCase();
+  if (t.includes('created new initiative') || t.includes('created initiative')) return 'created';
+  if (t.includes('task')) return 'task';
+  if (t.includes('100%') || t.includes('completed')) return 'completed';
+  if (t.includes('progress')) return 'progress';
+  if (t.includes('status') || t.includes('flagged') || t.includes('risk')) return 'status';
+  return 'progress';
+}
+
+function renderTimeline() {
+  const listEl = document.getElementById('timeline-list');
+  if (!listEl) return;
+  const items = activities
+    .map((a) => ({ ...a, type: inferActivityType(a) }))
+    .filter((a) => activityFilter === 'all' || a.type === activityFilter);
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state">No activity entries match this filter.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map((act) => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${act.type}"></div>
+      <div class="timeline-top">
+        <span class="badge badge-neutral">${act.type}</span>
+        <span class="timeline-time">${escapeHtml(act.time)}</span>
+      </div>
+      <div class="timeline-text">${escapeHtml(act.text)}</div>
+    </div>
+  `).join('');
+}
+
 function renderAll() {
   renderSidebarSummary();
   renderStats();
@@ -242,6 +279,7 @@ function renderAll() {
   renderInitiativesGrid();
   renderMilestonesView();
   renderMembersView();
+  renderTimeline();
   document.getElementById('nav-count-initiatives').textContent = initiatives.length;
 }
 
@@ -455,7 +493,8 @@ function switchView(viewName) {
     dashboard: ['Overview', 'Monitor community initiatives, progress, and team activity.'],
     initiatives: ['Initiatives', 'Create, filter, and manage all community projects.'],
     milestones: ['Milestones', 'Track deliverables across every active initiative.'],
-    members: ['Members', 'Community leads coordinating local impact.']
+    members: ['Members', 'Community leads coordinating local impact.'],
+    activity: ['Activity Timeline', 'Chronological history of initiatives, tasks, progress, and completions.']
   };
   document.getElementById('page-title').textContent = titles[viewName][0];
   document.getElementById('page-subtitle').textContent = titles[viewName][1];
@@ -787,6 +826,15 @@ document.getElementById('status-filters').addEventListener('click', (e) => {
   document.querySelectorAll('#status-filters .chip').forEach((c) => c.classList.remove('active'));
   chip.classList.add('active');
   renderInitiativesGrid();
+});
+
+document.getElementById('activity-filters')?.addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  activityFilter = chip.dataset.actType;
+  document.querySelectorAll('#activity-filters .chip').forEach((c) => c.classList.remove('active'));
+  chip.classList.add('active');
+  renderTimeline();
 });
 
 document.getElementById('category-filter').addEventListener('change', (e) => {
