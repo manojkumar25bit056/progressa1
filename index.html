@@ -322,7 +322,7 @@
       <form id="initiative-form" class="modal-body">
         <input type="hidden" id="form-id" />
         <div class="form-group">
-          <label for="form-title">Initiative Title</label>
+          <label for="form-title">Initiative Name</label>
           <input type="text" id="form-title" required placeholder="e.g., Riverside Park Cleanup" />
         </div>
         <div class="form-group">
@@ -352,12 +352,22 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="form-lead">Initiative Lead</label>
-            <input type="text" id="form-lead" required placeholder="e.g., Maya Patel" />
+            <label for="form-start">Start Date</label>
+            <input type="date" id="form-start" required />
           </div>
           <div class="form-group">
-            <label for="form-due">Target Date</label>
+            <label for="form-due">Deadline</label>
             <input type="date" id="form-due" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="form-location">Location</label>
+            <input type="text" id="form-location" required placeholder="e.g., Riverside Park, North Gate" />
+          </div>
+          <div class="form-group">
+            <label for="form-lead">Assigned Manager</label>
+            <input type="text" id="form-lead" required placeholder="e.g., Maya Patel" />
           </div>
         </div>
         <div class="form-row">

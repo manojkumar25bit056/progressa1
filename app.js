@@ -386,6 +386,8 @@ function openInitiativeModal(editItem = null) {
   document.getElementById('form-category').value = editItem ? editItem.category : 'Environment';
   document.getElementById('form-status').value = editItem ? editItem.status : 'planning';
   document.getElementById('form-lead').value = editItem ? editItem.lead : '';
+  document.getElementById('form-location').value = editItem ? (editItem.location || '') : '';
+  document.getElementById('form-start').value = editItem ? (editItem.startDate || '2026-12-29') : '2026-12-29';
   document.getElementById('form-due').value = editItem ? editItem.due : '2027-03-31';
   const progress = editItem ? editItem.progress : 0;
   document.getElementById('form-progress').value = progress;
@@ -424,12 +426,24 @@ function openDetailModal(id) {
         <div class="detail-meta-value"><span class="badge badge-${item.status}">${statusLabel(item.status)}</span></div>
       </div>
       <div>
-        <div class="detail-meta-label">Lead</div>
+        <div class="detail-meta-label">Assigned Manager</div>
         <div class="detail-meta-value">${escapeHtml(item.lead)}</div>
       </div>
       <div>
-        <div class="detail-meta-label">Target Date</div>
+        <div class="detail-meta-label">Location</div>
+        <div class="detail-meta-value">${escapeHtml(item.location || 'TBD')}</div>
+      </div>
+      <div>
+        <div class="detail-meta-label">Start Date</div>
+        <div class="detail-meta-value">${formatDate(item.startDate)}</div>
+      </div>
+      <div>
+        <div class="detail-meta-label">Deadline</div>
         <div class="detail-meta-value">${formatDate(item.due)}</div>
+      </div>
+      <div>
+        <div class="detail-meta-label">Volunteers</div>
+        <div class="detail-meta-value">${item.volunteers}</div>
       </div>
     </div>
     <div>
@@ -558,6 +572,8 @@ document.getElementById('initiative-form').addEventListener('submit', (e) => {
     category: document.getElementById('form-category').value,
     status: document.getElementById('form-status').value,
     lead: document.getElementById('form-lead').value.trim(),
+    location: document.getElementById('form-location').value.trim(),
+    startDate: document.getElementById('form-start').value,
     due: document.getElementById('form-due').value,
     progress: Number(document.getElementById('form-progress').value),
     volunteers: Number(document.getElementById('form-volunteers').value)
