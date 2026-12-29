@@ -183,15 +183,42 @@ function renderStats() {
   const volunteers = initiatives.reduce((sum, i) => sum + Number(i.volunteers || 0), 0);
 
   const stats = [
-    { label: 'Total Initiatives', value: total, meta: `${active} currently active` },
-    { label: 'Completed', value: completed, meta: total ? `${Math.round((completed / total) * 100)}% completion rate` : 'No initiatives yet' },
-    { label: 'At Risk', value: atRisk, meta: atRisk ? 'Needs community attention' : 'All initiatives on track' },
-    { label: 'Active Volunteers', value: volunteers, meta: 'Across all community projects' }
+    {
+      label: 'Total Initiatives',
+      value: total,
+      meta: `${active} currently active`,
+      tone: 'indigo',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
+    },
+    {
+      label: 'Completed',
+      value: completed,
+      meta: total ? `${Math.round((completed / total) * 100)}% completion rate` : 'No initiatives yet',
+      tone: 'emerald',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+    },
+    {
+      label: 'At Risk',
+      value: atRisk,
+      meta: atRisk ? 'Needs community attention' : 'All initiatives on track',
+      tone: 'rose',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+    },
+    {
+      label: 'Active Volunteers',
+      value: volunteers,
+      meta: 'Across all community projects',
+      tone: 'teal',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+    }
   ];
 
   document.getElementById('stats-grid').innerHTML = stats.map((s) => `
     <div class="stat-card">
-      <div class="stat-label">${escapeHtml(s.label)}</div>
+      <div class="stat-top">
+        <div class="stat-label">${escapeHtml(s.label)}</div>
+        <div class="stat-icon ${s.tone}" aria-hidden="true">${s.icon}</div>
+      </div>
       <div class="stat-value">${s.value}</div>
       <div class="stat-meta">${escapeHtml(s.meta)}</div>
     </div>
