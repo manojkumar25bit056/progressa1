@@ -330,15 +330,31 @@
               <button class="chip" data-status="completed">Completed</button>
               <button class="chip" data-status="cancelled">Cancelled</button>
             </div>
-            <select class="select-input" id="category-filter" aria-label="Filter by category">
-              <option value="all">All Categories</option>
-              <option value="Education">Education</option>
-              <option value="Environment">Environment</option>
-              <option value="Social Welfare">Social Welfare</option>
-              <option value="Technology">Technology</option>
-              <option value="Healthcare">Healthcare</option>
-              <option value="Community Development">Community Development</option>
-            </select>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select class="select-input" id="category-filter" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Education">Education</option>
+                <option value="Environment">Environment</option>
+                <option value="Social Welfare">Social Welfare</option>
+                <option value="Technology">Technology</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Community Development">Community Development</option>
+              </select>
+              <select class="select-input" id="priority-filter" aria-label="Filter by priority">
+                <option value="all">All Priorities</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <select class="select-input" id="deadline-filter" aria-label="Filter by deadline">
+                <option value="all">All Deadlines</option>
+                <option value="overdue">Overdue</option>
+                <option value="soon">Due in 14 Days</option>
+                <option value="upcoming">Upcoming</option>
+              </select>
+              <input type="search" class="select-input" id="manager-filter" placeholder="Filter by manager..." aria-label="Filter by manager" style="width:165px;" />
+              <button type="button" class="btn btn-secondary" id="btn-clear-filters" style="padding:7px 12px; font-size:0.82rem;">Clear</button>
+            </div>
           </div>
           <div class="panel table-panel">
             <div class="table-wrap">

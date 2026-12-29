@@ -94,6 +94,9 @@ let activities = loadJSON(ACTIVITY_KEY, SEED_ACTIVITY);
 let currentView = 'dashboard';
 let statusFilter = 'all';
 let categoryFilter = 'all';
+let priorityFilter = 'all';
+let deadlineFilter = 'all';
+let managerFilter = '';
 let searchQuery = '';
 let activeDetailId = null;
 
@@ -152,16 +155,38 @@ function escapeHtml(str) {
 }
 
 function getFilteredInitiatives() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const mQ = managerFilter.trim().toLowerCase();
+  const q = searchQuery.trim().toLowerCase();
+
   return initiatives.filter((item) => {
     const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
     const matchesCat = categoryFilter === 'all' || item.category === categoryFilter;
-    const q = searchQuery.trim().toLowerCase();
+    const itemPriority = (item.priority || 'medium').toLowerCase();
+    const matchesPriority = priorityFilter === 'all' || itemPriority === priorityFilter;
+    const matchesManager = !mQ || (item.lead || '').toLowerCase().includes(mQ);
+
+    let matchesDeadline = true;
+    if (deadlineFilter !== 'all') {
+      if (item.status === 'completed' || !item.due) {
+        matchesDeadline = false;
+      } else {
+        const due = new Date(item.due + 'T00:00:00');
+        const diffDays = Math.ceil((due - today) / 86400000);
+        if (deadlineFilter === 'overdue') matchesDeadline = diffDays < 0;
+        else if (deadlineFilter === 'soon') matchesDeadline = diffDays >= 0 && diffDays <= 14;
+        else if (deadlineFilter === 'upcoming') matchesDeadline = diffDays >= 0;
+      }
+    }
+
     const matchesSearch = !q ||
       item.title.toLowerCase().includes(q) ||
       item.description.toLowerCase().includes(q) ||
       item.lead.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q);
-    return matchesStatus && matchesCat && matchesSearch;
+      item.category.toLowerCase().includes(q) ||
+      itemPriority.includes(q);
+    return matchesStatus && matchesCat && matchesPriority && matchesManager && matchesDeadline && matchesSearch;
   });
 }
 
@@ -1024,6 +1049,40 @@ document.getElementById('activity-filters')?.addEventListener('click', (e) => {
 
 document.getElementById('category-filter').addEventListener('change', (e) => {
   categoryFilter = e.target.value;
+  renderInitiativesGrid();
+});
+
+document.getElementById('priority-filter')?.addEventListener('change', (e) => {
+  priorityFilter = e.target.value;
+  renderInitiativesGrid();
+});
+
+document.getElementById('deadline-filter')?.addEventListener('change', (e) => {
+  deadlineFilter = e.target.value;
+  renderInitiativesGrid();
+});
+
+document.getElementById('manager-filter')?.addEventListener('input', (e) => {
+  managerFilter = e.target.value;
+  renderInitiativesGrid();
+});
+
+document.getElementById('btn-clear-filters')?.addEventListener('click', () => {
+  statusFilter = 'all';
+  categoryFilter = 'all';
+  priorityFilter = 'all';
+  deadlineFilter = 'all';
+  managerFilter = '';
+  searchQuery = '';
+  document.getElementById('global-search').value = '';
+  document.getElementById('category-filter').value = 'all';
+  document.getElementById('priority-filter').value = 'all';
+  document.getElementById('deadline-filter').value = 'all';
+  document.getElementById('manager-filter').value = '';
+  document.querySelectorAll('#status-filters .chip').forEach((c) => {
+    c.classList.toggle('active', c.dataset.status === 'all');
+  });
+  renderDashboard();
   renderInitiativesGrid();
 });
 
