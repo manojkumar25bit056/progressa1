@@ -271,10 +271,11 @@
           <div class="filter-bar">
             <div class="filter-chips" id="status-filters">
               <button class="chip active" data-status="all">All</button>
-              <button class="chip" data-status="active">Active</button>
-              <button class="chip" data-status="planning">Planning</button>
-              <button class="chip" data-status="at-risk">At Risk</button>
+              <button class="chip" data-status="not-started">Not Started</button>
+              <button class="chip" data-status="in-progress">In Progress</button>
+              <button class="chip" data-status="on-hold">On Hold</button>
               <button class="chip" data-status="completed">Completed</button>
+              <button class="chip" data-status="cancelled">Cancelled</button>
             </div>
             <select class="select-input" id="category-filter" aria-label="Filter by category">
               <option value="all">All Categories</option>
@@ -363,10 +364,11 @@
           <div class="form-group">
             <label for="form-status">Status</label>
             <select id="form-status">
-              <option value="planning">Planning</option>
-              <option value="active">Active</option>
-              <option value="at-risk">At Risk</option>
+              <option value="not-started">Not Started</option>
+              <option value="in-progress">In Progress</option>
+              <option value="on-hold">On Hold</option>
               <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </div>
         </div>

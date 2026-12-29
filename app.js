@@ -124,8 +124,19 @@ function showToast(message) {
   showToast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
+const STATUS_LABELS = {
+  'not-started': 'Not Started',
+  'in-progress': 'In Progress',
+  'on-hold': 'On Hold',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  active: 'In Progress',
+  planning: 'Not Started',
+  'at-risk': 'On Hold'
+};
+
 function statusLabel(status) {
-  return status === 'at-risk' ? 'At Risk' : status.charAt(0).toUpperCase() + status.slice(1);
+  return STATUS_LABELS[status] || status;
 }
 
 function formatDate(dateStr) {
@@ -177,9 +188,9 @@ function renderSidebarSummary() {
 
 function renderStats() {
   const total = initiatives.length;
-  const active = initiatives.filter((i) => i.status === 'active').length;
+  const active = initiatives.filter((i) => i.status === 'in-progress' || i.status === 'active').length;
   const completed = initiatives.filter((i) => i.status === 'completed').length;
-  const pending = initiatives.filter((i) => i.status === 'planning' || i.status === 'at-risk').length;
+  const pending = initiatives.filter((i) => ['not-started', 'on-hold', 'planning', 'at-risk'].includes(i.status)).length;
 
   const stats = [
     {
@@ -386,7 +397,7 @@ function openInitiativeModal(editItem = null) {
   document.getElementById('form-title').value = editItem ? editItem.title : '';
   document.getElementById('form-description').value = editItem ? editItem.description : '';
   document.getElementById('form-category').value = editItem ? editItem.category : 'Environment';
-  document.getElementById('form-status').value = editItem ? editItem.status : 'planning';
+  document.getElementById('form-status').value = editItem ? editItem.status : 'not-started';
   document.getElementById('form-priority').value = editItem ? (editItem.priority || 'medium') : 'medium';
   document.getElementById('form-lead').value = editItem ? editItem.lead : '';
   document.getElementById('form-location').value = editItem ? (editItem.location || '') : '';

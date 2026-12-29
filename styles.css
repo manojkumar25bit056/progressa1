@@ -482,10 +482,11 @@ body {
   text-transform: capitalize;
 }
 
-.badge-active { background: var(--primary-soft); color: var(--primary); }
+.badge-active, .badge-in-progress { background: var(--primary-soft); color: var(--primary); }
 .badge-completed { background: var(--success-soft); color: var(--success); }
-.badge-planning { background: var(--purple-soft); color: var(--purple); }
-.badge-at-risk { background: var(--danger-soft); color: var(--danger); }
+.badge-planning, .badge-not-started { background: var(--purple-soft); color: var(--purple); }
+.badge-on-hold { background: var(--warning-soft); color: var(--warning); }
+.badge-at-risk, .badge-cancelled { background: var(--danger-soft); color: var(--danger); }
 .badge-neutral { background: var(--surface-subtle); color: var(--text-muted); }
 
 /* Dashboard Initiative Rows */
