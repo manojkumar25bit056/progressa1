@@ -273,7 +273,7 @@ function renderInitiativesGrid() {
   if (!tbody) return;
 
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No initiatives found. Try adjusting your filters or create a new initiative.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No initiatives found. Try adjusting your filters or create a new initiative.</td></tr>`;
     return;
   }
 
@@ -284,6 +284,14 @@ function renderInitiativesGrid() {
         <td class="table-title">${escapeHtml(item.title)}</td>
         <td><span class="badge badge-neutral">${escapeHtml(item.category)}</span></td>
         <td>${escapeHtml(item.lead)}</td>
+        <td style="min-width:130px;">
+          <div class="row-progress">
+            <div class="progress-track small">
+              <div class="progress-fill ${item.status}" style="width:${item.progress}%"></div>
+            </div>
+            <span>${item.progress}%</span>
+          </div>
+        </td>
         <td>${formatDate(item.due)}</td>
         <td><span class="priority-badge priority-${priority}">${priority}</span></td>
         <td><span class="badge badge-${item.status}">${statusLabel(item.status)}</span></td>
@@ -458,10 +466,14 @@ function openDetailModal(id) {
     <div class="detail-section">
       <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
         <span>Overall Progress</span>
-        <span>${item.progress}%</span>
+        <span id="detail-progress-label">${item.progress}%</span>
       </div>
       <div class="progress-track">
-        <div class="progress-fill ${item.status}" style="width:${item.progress}%"></div>
+        <div class="progress-fill ${item.status}" id="detail-progress-fill" style="width:${item.progress}%"></div>
+      </div>
+      <div class="add-milestone-row" style="align-items:center; margin-top:4px;">
+        <input type="range" id="detail-progress-slider" min="0" max="100" value="${item.progress}" style="flex:1; accent-color: var(--primary);" aria-label="Update completion percentage" />
+        <button type="button" class="btn btn-secondary" id="btn-save-progress">Save Progress</button>
       </div>
     </div>
     <div class="detail-section">
@@ -580,6 +592,32 @@ document.addEventListener('click', (e) => {
     renderAll();
     openDetailModal(activeDetailId);
     showToast('Update posted');
+  }
+
+  if (e.target.id === 'btn-save-progress' && activeDetailId) {
+    const slider = document.getElementById('detail-progress-slider');
+    const value = Number(slider.value);
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    item.progress = value;
+    if (value === 100) item.status = 'completed';
+    else if (item.status === 'completed') item.status = 'active';
+    const actor = getActiveSession()?.username || item.lead;
+    logActivity(`${actor} updated progress on ${item.title} to ${value}%`);
+    saveState();
+    renderAll();
+    openDetailModal(activeDetailId);
+    showToast(`Progress updated to ${value}%`);
+  }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'detail-progress-slider') {
+    const val = e.target.value;
+    const label = document.getElementById('detail-progress-label');
+    const fill = document.getElementById('detail-progress-fill');
+    if (label) label.textContent = `${val}%`;
+    if (fill) fill.style.width = `${val}%`;
   }
 });
 
