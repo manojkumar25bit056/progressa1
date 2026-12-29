@@ -59,7 +59,7 @@
           <button type="button" class="btn-link" id="btn-open-forgot">Forgot password?</button>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
-        <p class="auth-hint">Demo account: <strong>maya@progressa.local</strong> / <strong>Progressa#2026</strong></p>
+        <p class="auth-hint">Demo: <strong>maya@progressa.local</strong> (Admin) · <strong>daniel@progressa.local</strong> (Manager) · <strong>sofia@progressa.local</strong> (Member)<br/>Password for all: <strong>Progressa#2026</strong></p>
       </form>
 
       <!-- Register Form -->
@@ -71,6 +71,14 @@
         <div class="form-group">
           <label for="reg-email">Email Address</label>
           <input type="email" id="reg-email" required placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="reg-role">Role</label>
+          <select id="reg-role">
+            <option value="member">Community Member</option>
+            <option value="manager">Initiative Manager</option>
+            <option value="admin">Admin</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="reg-password">Password</label>
@@ -181,7 +189,10 @@
         <div class="user-card" id="user-card">
           <div class="user-avatar" id="user-avatar">MP</div>
           <div class="user-info">
-            <div class="user-name" id="user-name">User</div>
+            <div class="user-name-row">
+              <span class="user-name" id="user-name">User</span>
+              <span class="role-badge role-member" id="user-role-badge">Member</span>
+            </div>
             <div class="user-email" id="user-email">user@progressa.local</div>
           </div>
           <button type="button" class="icon-btn logout-btn" id="btn-logout" title="Log out" aria-label="Log out">

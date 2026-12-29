@@ -654,21 +654,43 @@ function saveUsers(users) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
 
+const ROLE_LABELS = {
+  admin: 'Admin',
+  manager: 'Manager',
+  member: 'Member'
+};
+
+const ROLE_PERMISSIONS = {
+  admin: { canCreate: true, canEdit: true, canDelete: true, canAddMilestone: true },
+  manager: { canCreate: true, canEdit: true, canDelete: false, canAddMilestone: true },
+  member: { canCreate: false, canEdit: false, canDelete: false, canAddMilestone: false }
+};
+
+function getCurrentRole() {
+  return getActiveSession()?.role || 'member';
+}
+
+function getPermissions() {
+  return ROLE_PERMISSIONS[getCurrentRole()] || ROLE_PERMISSIONS.member;
+}
+
 async function ensureDemoUser() {
   const users = getUsers();
-  if (users.length === 0) {
-    const salt = generateSalt();
-    const passwordHash = await hashPassword('Progressa#2026', salt);
-    users.push({
-      id: 'user-demo',
-      username: 'maya_patel',
-      email: 'maya@progressa.local',
-      salt,
-      passwordHash,
-      createdAt: new Date().toISOString()
-    });
-    saveUsers(users);
+  const demoAccounts = [
+    { id: 'user-admin', username: 'maya_patel', email: 'maya@progressa.local', role: 'admin' },
+    { id: 'user-manager', username: 'daniel_brooks', email: 'daniel@progressa.local', role: 'manager' },
+    { id: 'user-member', username: 'sofia_alvarez', email: 'sofia@progressa.local', role: 'member' }
+  ];
+  let changed = false;
+  for (const acc of demoAccounts) {
+    if (!users.some((u) => u.email.toLowerCase() === acc.email)) {
+      const salt = generateSalt();
+      const passwordHash = await hashPassword('Progressa#2026', salt);
+      users.push({ ...acc, salt, passwordHash, createdAt: new Date().toISOString() });
+      changed = true;
+    }
   }
+  if (changed) saveUsers(users);
 }
 
 function getActiveSession() {
@@ -685,6 +707,7 @@ function setActiveSession(user, remember) {
     id: user.id,
     username: user.username,
     email: user.email,
+    role: user.role || 'member',
     signedInAt: new Date().toISOString()
   };
   localStorage.removeItem(SESSION_KEY);
@@ -710,9 +733,24 @@ function applySessionUI(session) {
   authScreen.hidden = true;
   appShell.hidden = false;
   const initials = session.username.slice(0, 2).toUpperCase();
+  const role = session.role || 'member';
+  const perms = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.member;
+
   document.getElementById('user-avatar').textContent = initials;
   document.getElementById('user-name').textContent = session.username;
   document.getElementById('user-email').textContent = session.email;
+
+  const badge = document.getElementById('user-role-badge');
+  badge.textContent = ROLE_LABELS[role] || 'Member';
+  badge.className = `role-badge role-${role}`;
+
+  // Role-based UI access
+  const newBtn = document.getElementById('btn-new-initiative');
+  if (newBtn) newBtn.style.display = perms.canCreate ? '' : 'none';
+  const editBtn = document.getElementById('detail-edit');
+  if (editBtn) editBtn.style.display = perms.canEdit ? '' : 'none';
+  const delBtn = document.getElementById('detail-delete');
+  if (delBtn) delBtn.style.display = perms.canDelete ? '' : 'none';
 }
 
 function showAuthAlert(message, type = 'error') {
@@ -815,6 +853,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
   clearAuthAlert();
   const username = document.getElementById('reg-username').value.trim();
   const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const role = document.getElementById('reg-role').value;
   const password = document.getElementById('reg-password').value;
   const confirm = document.getElementById('reg-confirm').value;
 
@@ -843,6 +882,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     id: 'user-' + Date.now(),
     username,
     email,
+    role,
     salt,
     passwordHash,
     createdAt: new Date().toISOString()

@@ -1151,6 +1151,27 @@ body {
   text-overflow: ellipsis;
 }
 
+.user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.role-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.role-admin { background: var(--danger-soft); color: var(--danger); }
+.role-manager { background: var(--primary-soft); color: var(--primary); }
+.role-member { background: var(--accent-soft); color: var(--accent); }
+
 .logout-btn:hover {
   background: var(--danger-soft);
   color: var(--danger);
