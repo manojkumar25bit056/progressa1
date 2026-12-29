@@ -551,6 +551,29 @@ function openDetailModal(id) {
   ];
   const team = item.team || [{ name: item.lead, role: 'Assigned Manager' }];
   const normalizedTeam = team.map((t) => (typeof t === 'string' ? { name: t, role: 'Contributor' } : t));
+  const files = item.files || [];
+  const formatFileSize = (bytes) => {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  };
+  const filesHtml = files.length
+    ? files.map((f, idx) => `
+      <div class="milestone-item" style="gap:10px;">
+        ${f.dataUrl && (f.type || '').startsWith('image/')
+          ? `<img src="${f.dataUrl}" alt="${escapeHtml(f.name)}" style="width:40px; height:40px; object-fit:cover; border-radius:6px; border:1px solid var(--border); flex-shrink:0;" />`
+          : `<span class="badge badge-neutral">${escapeHtml((f.name.split('.').pop() || 'FILE').toUpperCase())}</span>`}
+        <div class="milestone-info">
+          <div class="milestone-text">${escapeHtml(f.name)}</div>
+          <div class="milestone-sub">${formatFileSize(f.size)} · Uploaded by ${escapeHtml(f.uploadedBy || 'Member')} · ${escapeHtml(f.uploadedAt || 'Recent')}</div>
+        </div>
+        ${f.dataUrl ? `<a class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem; text-decoration:none;" href="${f.dataUrl}" download="${escapeHtml(f.name)}">View</a>` : ''}
+        ${canManageTasks ? `<button type="button" class="icon-btn" data-remove-file="${item.id}:${idx}" title="Remove file" aria-label="Remove file">×</button>` : ''}
+      </div>
+    `).join('')
+    : `<div class="muted-text">No files uploaded yet.</div>`;
+
   const resources = item.resources || ['Volunteer Handbook', 'Community Budget Sheet', 'Local Venue Permit'];
   const tasks = item.tasks || [];
   const tasksDone = tasks.filter((t) => t.done).length;
@@ -647,6 +670,16 @@ function openDetailModal(id) {
       <ul class="detail-list">
         ${resources.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
       </ul>
+    </div>
+    <div class="detail-section">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="detail-section-title">Documents &amp; Files (${files.length})</div>
+      </div>
+      <div class="milestone-board" style="margin-bottom:6px;">${filesHtml}</div>
+      <div class="add-milestone-row" style="align-items:center;">
+        <input type="file" id="new-file-input" style="flex:1; font-size:0.82rem;" aria-label="Upload supporting file" />
+        <button type="button" class="btn btn-secondary" id="btn-upload-file">Upload</button>
+      </div>
     </div>
     <div class="detail-section">
       <div class="detail-section-title">Milestones</div>
@@ -768,6 +801,59 @@ document.addEventListener('click', (e) => {
     renderAll();
     openDetailModal(activeDetailId);
     showToast('Milestone added');
+  }
+
+  if (e.target.id === 'btn-upload-file' && activeDetailId) {
+    const fileInput = document.getElementById('new-file-input');
+    const file = fileInput?.files?.[0];
+    if (!file) {
+      showToast('Please choose a file to upload.');
+      return;
+    }
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    const uploader = getActiveSession()?.username || 'Member';
+    const saveFileEntry = (dataUrl) => {
+      item.files = item.files || [];
+      item.files.unshift({
+        id: 'f-' + Date.now(),
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        dataUrl: dataUrl || null,
+        uploadedBy: uploader,
+        uploadedAt: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      });
+      logActivity(`${uploader} uploaded file "${file.name}" to ${item.title}`);
+      saveState();
+      renderAll();
+      openDetailModal(activeDetailId);
+      showToast(`Uploaded ${file.name}`);
+    };
+    if (file.size <= 512000) {
+      const reader = new FileReader();
+      reader.onload = () => saveFileEntry(reader.result);
+      reader.onerror = () => saveFileEntry(null);
+      reader.readAsDataURL(file);
+    } else {
+      saveFileEntry(null);
+    }
+  }
+
+  const removeFileKey = e.target.dataset?.removeFile;
+  if (removeFileKey) {
+    if (!getPermissions().canAddMilestone) return;
+    const [initId, idxStr] = removeFileKey.split(':');
+    const item = initiatives.find((i) => i.id === initId);
+    if (!item || !item.files) return;
+    const removed = item.files.splice(Number(idxStr), 1)[0];
+    if (removed) {
+      logActivity(`Removed file "${removed.name}" from ${item.title}`);
+      saveState();
+      renderAll();
+      openDetailModal(initId);
+      showToast(`Removed ${removed.name}`);
+    }
   }
 
   if (e.target.id === 'btn-add-comment' && activeDetailId) {
