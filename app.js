@@ -549,7 +549,8 @@ function openDetailModal(id) {
     'Coordinate volunteers and track milestone completion',
     'Share transparent progress updates with the community'
   ];
-  const team = item.team || [item.lead, 'Community Volunteers'];
+  const team = item.team || [{ name: item.lead, role: 'Assigned Manager' }];
+  const normalizedTeam = team.map((t) => (typeof t === 'string' ? { name: t, role: 'Contributor' } : t));
   const resources = item.resources || ['Volunteer Handbook', 'Community Budget Sheet', 'Local Venue Permit'];
   const tasks = item.tasks || [];
   const tasksDone = tasks.filter((t) => t.done).length;
@@ -620,10 +621,22 @@ function openDetailModal(id) {
       </ul>
     </div>
     <div class="detail-section">
-      <div class="detail-section-title">Team Members</div>
+      <div class="detail-section-title">Team Members &amp; Responsibilities</div>
       <div class="team-chips">
-        ${team.map((t) => `<span class="team-chip">${escapeHtml(t)}</span>`).join('')}
+        ${normalizedTeam.map((t, idx) => `
+          <span class="team-chip" style="display:inline-flex; align-items:center; gap:6px;">
+            <span><strong>${escapeHtml(t.name)}</strong> · ${escapeHtml(t.role || 'Contributor')}</span>
+            ${canManageTasks ? `<button type="button" data-remove-member="${item.id}:${idx}" aria-label="Remove member" style="border:none; background:none; color:inherit; cursor:pointer; font-weight:700; padding:0 2px;">×</button>` : ''}
+          </span>
+        `).join('')}
       </div>
+      ${canManageTasks ? `
+        <div class="add-milestone-row" style="flex-wrap:wrap; margin-top:4px;">
+          <input type="text" id="new-member-name" placeholder="Member name..." style="flex:1; min-width:130px;" />
+          <input type="text" id="new-member-role" placeholder="Responsibility..." style="flex:1; min-width:130px;" />
+          <button type="button" class="btn btn-secondary" id="btn-add-member">Add Member</button>
+        </div>
+      ` : ''}
     </div>
     <div class="detail-section">
       <div class="detail-section-title">Resources</div>
@@ -744,6 +757,44 @@ document.addEventListener('click', (e) => {
     renderAll();
     openDetailModal(activeDetailId);
     showToast('Update posted');
+  }
+
+  if (e.target.id === 'btn-add-member' && activeDetailId) {
+    if (!getPermissions().canAddMilestone) {
+      showToast('Only Admins and Initiative Managers can manage team members.');
+      return;
+    }
+    const name = document.getElementById('new-member-name').value.trim();
+    const role = document.getElementById('new-member-role').value.trim() || 'Contributor';
+    if (!name) return;
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    item.team = (item.team || [{ name: item.lead, role: 'Assigned Manager' }]).map((t) =>
+      typeof t === 'string' ? { name: t, role: 'Contributor' } : t
+    );
+    item.team.push({ name, role });
+    logActivity(`Added ${name} (${role}) to ${item.title}`);
+    saveState();
+    renderAll();
+    openDetailModal(activeDetailId);
+    showToast(`${name} added to team`);
+  }
+
+  const removeMemberKey = e.target.dataset?.removeMember;
+  if (removeMemberKey) {
+    if (!getPermissions().canAddMilestone) return;
+    const [initId, idxStr] = removeMemberKey.split(':');
+    const item = initiatives.find((i) => i.id === initId);
+    if (!item || !item.team) return;
+    const removed = item.team.splice(Number(idxStr), 1)[0];
+    if (removed) {
+      const rName = typeof removed === 'string' ? removed : removed.name;
+      logActivity(`Removed ${rName} from ${item.title}`);
+      saveState();
+      renderAll();
+      openDetailModal(initId);
+      showToast(`${rName} removed from team`);
+    }
   }
 
   if (e.target.id === 'btn-add-task' && activeDetailId) {
