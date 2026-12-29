@@ -264,6 +264,27 @@
               <div class="activity-feed" id="activity-feed"></div>
             </div>
           </div>
+
+          <div class="panel" style="margin-top:20px;">
+            <div class="panel-header">
+              <h2>Deadlines &amp; Completion Overview</h2>
+              <span class="muted-text" id="deadlines-summary"></span>
+            </div>
+            <div class="dashboard-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+              <div>
+                <div class="detail-section-title" style="color:var(--danger); margin-bottom:10px;">Overdue Initiatives</div>
+                <div class="initiative-list" id="overdue-list"></div>
+              </div>
+              <div>
+                <div class="detail-section-title" style="color:var(--warning); margin-bottom:10px;">Upcoming Deadlines</div>
+                <div class="initiative-list" id="upcoming-list"></div>
+              </div>
+              <div>
+                <div class="detail-section-title" style="color:var(--success); margin-bottom:10px;">Completed Activities</div>
+                <div class="initiative-list" id="completed-list"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- Initiatives View -->

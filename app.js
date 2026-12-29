@@ -165,10 +165,80 @@ function getFilteredInitiatives() {
   });
 }
 
+function getDueIndicator(dueStr, status) {
+  if (status === 'completed') {
+    return { label: 'Completed', cls: 'badge-completed' };
+  }
+  if (!dueStr) return { label: 'No date', cls: 'badge-neutral' };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(dueStr + 'T00:00:00');
+  const diffDays = Math.ceil((due - today) / 86400000);
+  if (diffDays < 0) return { label: `Overdue ${Math.abs(diffDays)}d`, cls: 'badge-cancelled' };
+  if (diffDays === 0) return { label: 'Due Today', cls: 'badge-on-hold' };
+  if (diffDays <= 14) return { label: `${diffDays}d left`, cls: 'badge-on-hold' };
+  return { label: `${diffDays}d left`, cls: 'badge-neutral' };
+}
+
+function renderDeadlinesOverview() {
+  const overdueEl = document.getElementById('overdue-list');
+  const upcomingEl = document.getElementById('upcoming-list');
+  const completedEl = document.getElementById('completed-list');
+  if (!overdueEl || !upcomingEl || !completedEl) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const overdue = [];
+  const upcoming = [];
+  const completed = [];
+
+  initiatives.forEach((item) => {
+    if (item.status === 'completed') {
+      completed.push(item);
+      return;
+    }
+    if (!item.due) return;
+    const due = new Date(item.due + 'T00:00:00');
+    if (due < today) overdue.push(item);
+    else upcoming.push(item);
+  });
+
+  upcoming.sort((a, b) => new Date(a.due) - new Date(b.due));
+
+  const renderMini = (list, emptyText) =>
+    list.length
+      ? list.map((item) => {
+          const ind = getDueIndicator(item.due, item.status);
+          return `
+            <div class="initiative-row" data-open-detail="${item.id}" style="padding:10px 12px;">
+              <div class="initiative-row-top" style="margin-bottom:4px;">
+                <span class="initiative-row-title" style="font-size:0.86rem;">${escapeHtml(item.title)}</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-muted);">
+                <span>${formatDate(item.due)}</span>
+                <span class="badge ${ind.cls}">${ind.label}</span>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : `<div class="muted-text">${emptyText}</div>`;
+
+  overdueEl.innerHTML = renderMini(overdue, 'No overdue initiatives.');
+  upcomingEl.innerHTML = renderMini(upcoming.slice(0, 4), 'No upcoming deadlines.');
+  completedEl.innerHTML = renderMini(completed.slice(0, 4), 'No completed activities yet.');
+
+  const summary = document.getElementById('deadlines-summary');
+  if (summary) {
+    summary.textContent = `${overdue.length} overdue · ${upcoming.length} upcoming · ${completed.length} completed`;
+  }
+}
+
 function renderAll() {
   renderSidebarSummary();
   renderStats();
   renderDashboard();
+  renderDeadlinesOverview();
   renderInitiativesGrid();
   renderMilestonesView();
   renderMembersView();
@@ -303,7 +373,10 @@ function renderInitiativesGrid() {
             <span>${item.progress}%</span>
           </div>
         </td>
-        <td>${formatDate(item.due)}</td>
+        <td>
+          <div>${formatDate(item.due)}</div>
+          <span class="badge ${getDueIndicator(item.due, item.status).cls}" style="margin-top:3px;">${getDueIndicator(item.due, item.status).label}</span>
+        </td>
         <td><span class="priority-badge priority-${priority}">${priority}</span></td>
         <td><span class="badge badge-${item.status}">${statusLabel(item.status)}</span></td>
       </tr>
