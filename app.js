@@ -305,6 +305,7 @@ function renderAll() {
   renderMilestonesView();
   renderMembersView();
   renderTimeline();
+  if (typeof renderAnalytics === 'function') renderAnalytics();
   document.getElementById('nav-count-initiatives').textContent = initiatives.length;
 }
 
@@ -520,7 +521,8 @@ function switchView(viewName) {
     milestones: ['Milestones', 'Track deliverables across every active initiative.'],
     members: ['Members', 'Community leads coordinating local impact.'],
     activity: ['Activity Timeline', 'Chronological history of initiatives, tasks, progress, and completions.'],
-    announcements: ['Announcements', 'Important community information and official initiative updates.']
+    announcements: ['Announcements', 'Important community information and official initiative updates.'],
+    analytics: ['Analytics Dashboard', 'Track completion rates, pending tasks, overdue projects, and community impact.']
   };
   document.getElementById('page-title').textContent = titles[viewName][0];
   document.getElementById('page-subtitle').textContent = titles[viewName][1];
@@ -1734,3 +1736,101 @@ document.addEventListener('click', (e) => {
 });
 
 renderAnnouncements();
+
+// =========================
+// Analytics Dashboard
+// =========================
+function renderAnalytics() {
+  const statsEl = document.getElementById('analytics-stats');
+  const catEl = document.getElementById('analytics-categories');
+  const statusEl = document.getElementById('analytics-statuses');
+  const commEl = document.getElementById('analytics-community');
+  if (!statsEl || !catEl || !statusEl || !commEl) return;
+
+  const total = initiatives.length;
+  const completed = initiatives.filter((i) => i.status === 'completed').length;
+  const completionRate = total ? Math.round((completed / total) * 100) : 0;
+  const avgProgress = total
+    ? Math.round(initiatives.reduce((sum, i) => sum + Number(i.progress || 0), 0) / total)
+    : 0;
+
+  let pendingTasks = 0;
+  let completedTasks = 0;
+  let completedMilestones = 0;
+  let totalMilestones = 0;
+  initiatives.forEach((i) => {
+    (i.tasks || []).forEach((t) => (t.done ? completedTasks++ : pendingTasks++));
+    (i.milestones || []).forEach((m) => {
+      totalMilestones++;
+      if (m.done) completedMilestones++;
+    });
+  });
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const overdue = initiatives.filter((i) => {
+    if (i.status === 'completed' || !i.due) return false;
+    return new Date(i.due + 'T00:00:00') < today;
+  }).length;
+
+  statsEl.innerHTML = [
+    { label: 'Total Initiatives', value: total, meta: `${completed} completed`, tone: 'indigo' },
+    { label: 'Completion Rate', value: `${completionRate}%`, meta: `Avg. progress: ${avgProgress}%`, tone: 'emerald' },
+    { label: 'Pending Tasks', value: pendingTasks, meta: `${completedTasks} tasks completed`, tone: 'teal' },
+    { label: 'Overdue Projects', value: overdue, meta: overdue ? 'Requires follow-up' : 'All projects on schedule', tone: 'rose' }
+  ].map((s) => `
+    <div class="stat-card">
+      <div class="stat-top">
+        <div class="stat-label">${escapeHtml(s.label)}</div>
+      </div>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-meta">${escapeHtml(s.meta)}</div>
+    </div>
+  `).join('');
+
+  const catCounts = {};
+  const statusCounts = {};
+  initiatives.forEach((i) => {
+    catCounts[i.category] = (catCounts[i.category] || 0) + 1;
+    const lbl = statusLabel(i.status);
+    statusCounts[lbl] = (statusCounts[lbl] || 0) + 1;
+  });
+
+  const renderBars = (map, barClass) => {
+    const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    if (!entries.length) return `<div class="muted-text">No data available yet.</div>`;
+    return entries.map(([label, count]) => {
+      const pct = total ? Math.round((count / total) * 100) : 0;
+      return `
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+            <span><strong>${escapeHtml(label)}</strong></span>
+            <span class="muted-text">${count} (${pct}%)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${barClass}" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  catEl.innerHTML = renderBars(catCounts, '');
+  statusEl.innerHTML = renderBars(statusCounts, 'completed');
+
+  const totalVolunteers = initiatives.reduce((sum, i) => sum + Number(i.volunteers || 0), 0);
+  commEl.innerHTML = [
+    { label: 'Activity Events', value: activities.length, meta: 'Logged community actions' },
+    { label: 'Milestones Completed', value: `${completedMilestones}/${totalMilestones}`, meta: 'Across all initiatives' },
+    { label: 'Tasks Completed', value: completedTasks, meta: `${pendingTasks} still open` },
+    { label: 'Total Volunteers', value: totalVolunteers, meta: 'Active participation' }
+  ].map((s) => `
+    <div class="stat-card">
+      <div class="stat-label">${escapeHtml(s.label)}</div>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-meta">${escapeHtml(s.meta)}</div>
+    </div>
+  `).join('');
+}
+
+renderAnalytics();
