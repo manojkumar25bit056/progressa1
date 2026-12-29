@@ -269,33 +269,27 @@ function renderDashboard() {
 
 function renderInitiativesGrid() {
   const list = getFilteredInitiatives();
-  const grid = document.getElementById('initiatives-grid');
+  const tbody = document.getElementById('initiatives-table-body');
+  if (!tbody) return;
 
   if (!list.length) {
-    grid.innerHTML = `<div class="empty-state">No initiatives found. Try adjusting your filters or create a new initiative.</div>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No initiatives found. Try adjusting your filters or create a new initiative.</td></tr>`;
     return;
   }
 
-  grid.innerHTML = list.map((item) => `
-    <article class="initiative-card" data-open-detail="${item.id}">
-      <div class="card-top">
-        <span class="badge badge-neutral">${escapeHtml(item.category)}</span>
-        <span class="badge badge-${item.status}">${statusLabel(item.status)}</span>
-      </div>
-      <h3 class="card-title">${escapeHtml(item.title)}</h3>
-      <p class="card-desc">${escapeHtml(item.description)}</p>
-      <div class="row-progress">
-        <div class="progress-track small">
-          <div class="progress-fill ${item.status}" style="width:${item.progress}%"></div>
-        </div>
-        <span>${item.progress}%</span>
-      </div>
-      <div class="card-footer">
-        <span>Lead: <strong>${escapeHtml(item.lead)}</strong></span>
-        <span>${formatDate(item.due)}</span>
-      </div>
-    </article>
-  `).join('');
+  tbody.innerHTML = list.map((item) => {
+    const priority = item.priority || 'medium';
+    return `
+      <tr data-open-detail="${item.id}">
+        <td class="table-title">${escapeHtml(item.title)}</td>
+        <td><span class="badge badge-neutral">${escapeHtml(item.category)}</span></td>
+        <td>${escapeHtml(item.lead)}</td>
+        <td>${formatDate(item.due)}</td>
+        <td><span class="priority-badge priority-${priority}">${priority}</span></td>
+        <td><span class="badge badge-${item.status}">${statusLabel(item.status)}</span></td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function renderMilestonesView() {
@@ -385,6 +379,7 @@ function openInitiativeModal(editItem = null) {
   document.getElementById('form-description').value = editItem ? editItem.description : '';
   document.getElementById('form-category').value = editItem ? editItem.category : 'Environment';
   document.getElementById('form-status').value = editItem ? editItem.status : 'planning';
+  document.getElementById('form-priority').value = editItem ? (editItem.priority || 'medium') : 'medium';
   document.getElementById('form-lead').value = editItem ? editItem.lead : '';
   document.getElementById('form-location').value = editItem ? (editItem.location || '') : '';
   document.getElementById('form-start').value = editItem ? (editItem.startDate || '2026-12-29') : '2026-12-29';
@@ -571,6 +566,7 @@ document.getElementById('initiative-form').addEventListener('submit', (e) => {
     description: document.getElementById('form-description').value.trim(),
     category: document.getElementById('form-category').value,
     status: document.getElementById('form-status').value,
+    priority: document.getElementById('form-priority').value,
     lead: document.getElementById('form-lead').value.trim(),
     location: document.getElementById('form-location').value.trim(),
     startDate: document.getElementById('form-start').value,
