@@ -663,14 +663,25 @@ document.getElementById('initiative-form').addEventListener('submit', (e) => {
 });
 
 document.getElementById('detail-edit').addEventListener('click', () => {
+  if (!getPermissions().canEdit) {
+    showToast('You do not have permission to edit initiatives.');
+    return;
+  }
   const item = initiatives.find((i) => i.id === activeDetailId);
   closeDetailModal();
   if (item) openInitiativeModal(item);
 });
 
 document.getElementById('detail-delete').addEventListener('click', () => {
+  if (!getPermissions().canDelete) {
+    showToast('Only Admins can delete initiatives.');
+    return;
+  }
   const item = initiatives.find((i) => i.id === activeDetailId);
   if (!item) return;
+  if (!confirm(`Are you sure you want to permanently delete "${item.title}"?`)) {
+    return;
+  }
   initiatives = initiatives.filter((i) => i.id !== activeDetailId);
   logActivity(`Removed initiative "${item.title}"`);
   saveState();
