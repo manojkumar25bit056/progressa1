@@ -618,3 +618,292 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
 
 // Initial render
 renderAll();
+
+// =========================
+// Authentication Module
+// =========================
+const USERS_KEY = 'progressa_users_v1';
+const SESSION_KEY = 'progressa_session_v1';
+
+let pendingReset = null;
+
+async function hashPassword(password, salt) {
+  const enc = new TextEncoder();
+  const data = enc.encode(`${salt}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function generateSalt() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function getUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+async function ensureDemoUser() {
+  const users = getUsers();
+  if (users.length === 0) {
+    const salt = generateSalt();
+    const passwordHash = await hashPassword('Progressa#2026', salt);
+    users.push({
+      id: 'user-demo',
+      username: 'maya_patel',
+      email: 'maya@progressa.local',
+      salt,
+      passwordHash,
+      createdAt: new Date().toISOString()
+    });
+    saveUsers(users);
+  }
+}
+
+function getActiveSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setActiveSession(user, remember) {
+  const session = {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    signedInAt: new Date().toISOString()
+  };
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(session));
+  applySessionUI(session);
+}
+
+function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  applySessionUI(null);
+}
+
+function applySessionUI(session) {
+  const authScreen = document.getElementById('auth-screen');
+  const appShell = document.getElementById('app-shell');
+  if (!session) {
+    authScreen.hidden = false;
+    appShell.hidden = true;
+    return;
+  }
+  authScreen.hidden = true;
+  appShell.hidden = false;
+  const initials = session.username.slice(0, 2).toUpperCase();
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-name').textContent = session.username;
+  document.getElementById('user-email').textContent = session.email;
+}
+
+function showAuthAlert(message, type = 'error') {
+  const el = document.getElementById('auth-alert');
+  el.textContent = message;
+  el.className = `auth-alert ${type}`;
+  el.hidden = false;
+}
+
+function clearAuthAlert() {
+  const el = document.getElementById('auth-alert');
+  el.hidden = true;
+  el.textContent = '';
+}
+
+function switchAuthMode(mode) {
+  clearAuthAlert();
+  document.querySelectorAll('.auth-tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.authMode === mode);
+  });
+  document.getElementById('auth-tabs').hidden = mode === 'forgot';
+  document.getElementById('login-form').hidden = mode !== 'login';
+  document.getElementById('register-form').hidden = mode !== 'register';
+  document.getElementById('forgot-form').hidden = mode !== 'forgot';
+  if (mode === 'forgot') {
+    pendingReset = null;
+    document.getElementById('forgot-reset-fields').hidden = true;
+    document.getElementById('forgot-submit-btn').textContent = 'Send Reset Code';
+  }
+}
+
+function evaluatePasswordStrength(pw) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  if (score <= 1) return { label: 'Weak password', cls: 'weak' };
+  if (score <= 3) return { label: 'Medium strength', cls: 'medium' };
+  return { label: 'Strong password', cls: 'strong' };
+}
+
+document.querySelectorAll('.auth-tab').forEach((tab) => {
+  tab.addEventListener('click', () => switchAuthMode(tab.dataset.authMode));
+});
+
+document.getElementById('btn-open-forgot').addEventListener('click', () => switchAuthMode('forgot'));
+document.getElementById('btn-back-login').addEventListener('click', () => switchAuthMode('login'));
+
+document.querySelectorAll('.toggle-pw').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.toggleTarget);
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? 'Show' : 'Hide';
+  });
+});
+
+document.getElementById('reg-password').addEventListener('input', (e) => {
+  const el = document.getElementById('pw-strength');
+  const val = e.target.value;
+  if (!val) {
+    el.textContent = '';
+    el.className = 'pw-strength';
+    return;
+  }
+  const res = evaluatePasswordStrength(val);
+  el.textContent = res.label;
+  el.className = `pw-strength ${res.cls}`;
+});
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearAuthAlert();
+  const identifier = document.getElementById('login-identifier').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  const remember = document.getElementById('login-remember').checked;
+
+  const user = getUsers().find(
+    (u) => u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier
+  );
+  if (!user) {
+    showAuthAlert('No account found with that email or username.');
+    return;
+  }
+
+  const hash = await hashPassword(password, user.salt);
+  if (hash !== user.passwordHash) {
+    showAuthAlert('Incorrect password. Please try again.');
+    return;
+  }
+
+  setActiveSession(user, remember);
+  showToast(`Welcome back, ${user.username}!`);
+  e.target.reset();
+});
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearAuthAlert();
+  const username = document.getElementById('reg-username').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const password = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm').value;
+
+  if (password !== confirm) {
+    showAuthAlert('Passwords do not match.');
+    return;
+  }
+  if (password.length < 8) {
+    showAuthAlert('Password must be at least 8 characters long.');
+    return;
+  }
+
+  const users = getUsers();
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    showAuthAlert('An account with that email already exists.');
+    return;
+  }
+  if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+    showAuthAlert('That username is already taken.');
+    return;
+  }
+
+  const salt = generateSalt();
+  const passwordHash = await hashPassword(password, salt);
+  const newUser = {
+    id: 'user-' + Date.now(),
+    username,
+    email,
+    salt,
+    passwordHash,
+    createdAt: new Date().toISOString()
+  };
+  users.push(newUser);
+  saveUsers(users);
+  setActiveSession(newUser, true);
+  showToast(`Account created! Welcome, ${username}.`);
+  e.target.reset();
+});
+
+document.getElementById('forgot-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearAuthAlert();
+  const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+  const users = getUsers();
+  const user = users.find((u) => u.email.toLowerCase() === email);
+
+  if (!pendingReset) {
+    if (!user) {
+      showAuthAlert('No account found with that email address.');
+      return;
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    pendingReset = { email, code };
+    document.getElementById('forgot-reset-fields').hidden = false;
+    document.getElementById('forgot-submit-btn').textContent = 'Reset Password';
+    showAuthAlert(`Verification code sent (demo code: ${code}).`, 'success');
+    return;
+  }
+
+  const enteredCode = document.getElementById('forgot-code').value.trim();
+  const newPassword = document.getElementById('forgot-new-password').value;
+
+  if (enteredCode !== pendingReset.code || email !== pendingReset.email) {
+    showAuthAlert('Invalid verification code.');
+    return;
+  }
+  if (newPassword.length < 8) {
+    showAuthAlert('New password must be at least 8 characters long.');
+    return;
+  }
+  if (!user) return;
+
+  const salt = generateSalt();
+  user.salt = salt;
+  user.passwordHash = await hashPassword(newPassword, salt);
+  saveUsers(users);
+  pendingReset = null;
+  e.target.reset();
+  switchAuthMode('login');
+  showAuthAlert('Password updated! You can now sign in.', 'success');
+});
+
+document.getElementById('btn-logout').addEventListener('click', () => {
+  clearSession();
+  switchAuthMode('login');
+  showToast('You have been logged out.');
+});
+
+(async function initAuth() {
+  await ensureDemoUser();
+  applySessionUI(getActiveSession());
+})();
