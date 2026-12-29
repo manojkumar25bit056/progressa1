@@ -413,8 +413,22 @@ function openDetailModal(id) {
     </div>
   `).join('') || `<div class="muted-text">No milestones added yet.</div>`;
 
+  const objectives = item.objectives || [
+    `Deliver core goals for ${item.category.toLowerCase()} impact`,
+    'Coordinate volunteers and track milestone completion',
+    'Share transparent progress updates with the community'
+  ];
+  const team = item.team || [item.lead, 'Community Volunteers'];
+  const resources = item.resources || ['Volunteer Handbook', 'Community Budget Sheet', 'Local Venue Permit'];
+  const updates = item.updates || [
+    { text: `Initiative "${item.title}" is currently ${statusLabel(item.status).toLowerCase()} at ${item.progress}% progress.`, author: item.lead, time: 'Recent' }
+  ];
+
   document.getElementById('detail-body').innerHTML = `
-    <p style="font-size:0.92rem; color: var(--text-muted);">${escapeHtml(item.description)}</p>
+    <div class="detail-section">
+      <div class="detail-section-title">Description</div>
+      <p style="font-size:0.9rem; color: var(--text-muted);">${escapeHtml(item.description)}</p>
+    </div>
     <div class="detail-meta-grid">
       <div>
         <div class="detail-meta-label">Status</div>
@@ -441,8 +455,8 @@ function openDetailModal(id) {
         <div class="detail-meta-value">${item.volunteers}</div>
       </div>
     </div>
-    <div>
-      <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600; margin-bottom:6px;">
+    <div class="detail-section">
+      <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
         <span>Overall Progress</span>
         <span>${item.progress}%</span>
       </div>
@@ -450,12 +464,45 @@ function openDetailModal(id) {
         <div class="progress-fill ${item.status}" style="width:${item.progress}%"></div>
       </div>
     </div>
-    <div>
-      <div style="font-size:0.85rem; font-weight:700; margin-bottom:8px;">Milestones</div>
-      <div class="milestone-board" style="margin-bottom:10px;">${milestonesHtml}</div>
+    <div class="detail-section">
+      <div class="detail-section-title">Objectives</div>
+      <ul class="detail-list">
+        ${objectives.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
+      </ul>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Team Members</div>
+      <div class="team-chips">
+        ${team.map((t) => `<span class="team-chip">${escapeHtml(t)}</span>`).join('')}
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Resources</div>
+      <ul class="detail-list">
+        ${resources.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}
+      </ul>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Milestones</div>
+      <div class="milestone-board" style="margin-bottom:6px;">${milestonesHtml}</div>
       <div class="add-milestone-row">
         <input type="text" id="new-milestone-input" placeholder="Add a new milestone..." />
         <button type="button" class="btn btn-secondary" id="btn-add-milestone">Add</button>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Updates</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${updates.map((u) => `
+          <div class="update-item">
+            <div>${escapeHtml(u.text)}</div>
+            <div class="update-meta">${escapeHtml(u.author)} · ${escapeHtml(u.time)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="add-milestone-row">
+        <input type="text" id="new-update-input" placeholder="Post a progress update..." />
+        <button type="button" class="btn btn-secondary" id="btn-add-update">Post</button>
       </div>
     </div>
   `;
@@ -517,6 +564,22 @@ document.addEventListener('click', (e) => {
     renderAll();
     openDetailModal(activeDetailId);
     showToast('Milestone added');
+  }
+
+  if (e.target.id === 'btn-add-update' && activeDetailId) {
+    const input = document.getElementById('new-update-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    const author = getActiveSession()?.username || item.lead;
+    item.updates = item.updates || [];
+    item.updates.unshift({ text, author, time: 'Just now' });
+    logActivity(`${author} posted an update on ${item.title}`);
+    saveState();
+    renderAll();
+    openDetailModal(activeDetailId);
+    showToast('Update posted');
   }
 });
 
