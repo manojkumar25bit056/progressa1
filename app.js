@@ -494,7 +494,8 @@ function switchView(viewName) {
     initiatives: ['Initiatives', 'Create, filter, and manage all community projects.'],
     milestones: ['Milestones', 'Track deliverables across every active initiative.'],
     members: ['Members', 'Community leads coordinating local impact.'],
-    activity: ['Activity Timeline', 'Chronological history of initiatives, tasks, progress, and completions.']
+    activity: ['Activity Timeline', 'Chronological history of initiatives, tasks, progress, and completions.'],
+    announcements: ['Announcements', 'Important community information and official initiative updates.']
   };
   document.getElementById('page-title').textContent = titles[viewName][0];
   document.getElementById('page-subtitle').textContent = titles[viewName][1];
@@ -1574,3 +1575,103 @@ document.addEventListener('click', (e) => {
 
 syncDeadlineNotifications();
 renderNotifications();
+
+// =========================
+// Announcements Module
+// =========================
+const ANN_KEY = 'progressa_announcements_v1';
+
+let announcements = loadJSON(ANN_KEY, [
+  {
+    id: 'ann-1',
+    title: 'Welcome to Progressa Community Hub',
+    tag: 'Community Info',
+    body: 'All neighborhood initiatives, milestones, and team updates are now tracked in one centralized platform. Reach out to your Initiative Manager to join a project.',
+    author: 'maya_patel',
+    date: 'Dec 29, 2026'
+  },
+  {
+    id: 'ann-2',
+    title: 'Q1 Grant Applications Now Open',
+    tag: 'Initiative Update',
+    body: 'Initiative Managers may submit updated proposals and supporting documents inside each initiative detail view before January 20, 2027.',
+    author: 'maya_patel',
+    date: 'Dec 28, 2026'
+  }
+]);
+
+function saveAnnouncements() {
+  localStorage.setItem(ANN_KEY, JSON.stringify(announcements));
+}
+
+function renderAnnouncements() {
+  const composer = document.getElementById('announcement-composer-panel');
+  const listEl = document.getElementById('announcements-list');
+  const countEl = document.getElementById('announcements-count');
+  if (!listEl) return;
+
+  const isAdmin = getCurrentRole() === 'admin';
+  if (composer) composer.style.display = isAdmin ? '' : 'none';
+  if (countEl) countEl.textContent = `${announcements.length} announcement${announcements.length === 1 ? '' : 's'}`;
+
+  if (!announcements.length) {
+    listEl.innerHTML = `<div class="empty-state">No announcements published yet.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = announcements.map((a) => `
+    <div class="initiative-row" style="cursor:default;">
+      <div class="initiative-row-top">
+        <span class="initiative-row-title">${escapeHtml(a.title)}</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge ${a.tag === 'Important Alert' ? 'badge-cancelled' : a.tag === 'Initiative Update' ? 'badge-in-progress' : 'badge-completed'}">${escapeHtml(a.tag)}</span>
+          ${isAdmin ? `<button type="button" class="icon-btn" data-delete-ann="${a.id}" title="Delete announcement" aria-label="Delete announcement">×</button>` : ''}
+        </div>
+      </div>
+      <p style="font-size:0.875rem; color:var(--text-muted); margin:6px 0 8px;">${escapeHtml(a.body)}</p>
+      <div style="font-size:0.75rem; color:var(--text-muted);">Published by <strong>${escapeHtml(a.author)}</strong> · ${escapeHtml(a.date)}</div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('announcement-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (getCurrentRole() !== 'admin') {
+    showToast('Only Admins can publish announcements.');
+    return;
+  }
+  const title = document.getElementById('ann-title').value.trim();
+  const tag = document.getElementById('ann-tag').value;
+  const body = document.getElementById('ann-body').value.trim();
+  if (!title || !body) return;
+
+  const author = getActiveSession()?.username || 'Admin';
+  announcements.unshift({
+    id: 'ann-' + Date.now(),
+    title,
+    tag,
+    body,
+    author,
+    date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  });
+  saveAnnouncements();
+  logActivity(`${author} published announcement "${title}"`);
+  if (typeof pushNotification === 'function') {
+    pushNotification('update', `Announcement: ${title}`);
+  }
+  renderAnnouncements();
+  renderTimeline();
+  e.target.reset();
+  showToast('Announcement published');
+});
+
+document.addEventListener('click', (e) => {
+  const annId = e.target.dataset?.deleteAnn;
+  if (!annId || getCurrentRole() !== 'admin') return;
+  announcements = announcements.filter((a) => a.id !== annId);
+  saveAnnouncements();
+  renderAnnouncements();
+  showToast('Announcement deleted');
+});
+
+renderAnnouncements();
