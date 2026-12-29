@@ -428,6 +428,20 @@ function openDetailModal(id) {
   ];
   const team = item.team || [item.lead, 'Community Volunteers'];
   const resources = item.resources || ['Volunteer Handbook', 'Community Budget Sheet', 'Local Venue Permit'];
+  const tasks = item.tasks || [];
+  const tasksDone = tasks.filter((t) => t.done).length;
+  const tasksHtml = tasks.map((t) => `
+    <div class="milestone-item ${t.done ? 'done' : ''}">
+      <input type="checkbox" ${t.done ? 'checked' : ''} data-toggle-task="${item.id}:${t.id}" aria-label="Toggle task" />
+      <div class="milestone-info">
+        <div class="milestone-text">${escapeHtml(t.title)}</div>
+        <div class="milestone-sub">Assigned to: ${escapeHtml(t.assignee || 'Unassigned')} · Due: ${formatDate(t.due)}</div>
+      </div>
+    </div>
+  `).join('') || `<div class="muted-text">No tasks created yet.</div>`;
+
+  const canManageTasks = getPermissions().canAddMilestone;
+
   const updates = item.updates || [
     { text: `Initiative "${item.title}" is currently ${statusLabel(item.status).toLowerCase()} at ${item.progress}% progress.`, author: item.lead, time: 'Recent' }
   ];
@@ -501,6 +515,21 @@ function openDetailModal(id) {
         <input type="text" id="new-milestone-input" placeholder="Add a new milestone..." />
         <button type="button" class="btn btn-secondary" id="btn-add-milestone">Add</button>
       </div>
+    </div>
+    <div class="detail-section">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="detail-section-title">Tasks</div>
+        <span class="muted-text">${tasksDone} of ${tasks.length} completed</span>
+      </div>
+      <div class="milestone-board" style="margin-bottom:6px;">${tasksHtml}</div>
+      ${canManageTasks ? `
+        <div class="add-milestone-row" style="flex-wrap:wrap;">
+          <input type="text" id="new-task-title" placeholder="Task title..." style="flex:2; min-width:140px;" />
+          <input type="text" id="new-task-assignee" placeholder="Assign to..." style="flex:1; min-width:110px;" />
+          <input type="date" id="new-task-due" style="padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); font:inherit; font-size:0.84rem;" />
+          <button type="button" class="btn btn-secondary" id="btn-add-task">Add Task</button>
+        </div>
+      ` : ''}
     </div>
     <div class="detail-section">
       <div class="detail-section-title">Updates</div>
@@ -594,6 +623,26 @@ document.addEventListener('click', (e) => {
     showToast('Update posted');
   }
 
+  if (e.target.id === 'btn-add-task' && activeDetailId) {
+    if (!getPermissions().canAddMilestone) {
+      showToast('Only Admins and Initiative Managers can create tasks.');
+      return;
+    }
+    const title = document.getElementById('new-task-title').value.trim();
+    const assignee = document.getElementById('new-task-assignee').value.trim() || 'Unassigned';
+    const due = document.getElementById('new-task-due').value;
+    if (!title) return;
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    item.tasks = item.tasks || [];
+    item.tasks.push({ id: 't-' + Date.now(), title, assignee, due, done: false });
+    logActivity(`Created task "${title}" assigned to ${assignee} in ${item.title}`);
+    saveState();
+    renderAll();
+    openDetailModal(activeDetailId);
+    showToast('Task created');
+  }
+
   if (e.target.id === 'btn-save-progress' && activeDetailId) {
     const slider = document.getElementById('detail-progress-slider');
     const value = Number(slider.value);
@@ -626,6 +675,18 @@ document.addEventListener('change', (e) => {
   if (toggleKey) {
     const [initId, mId] = toggleKey.split(':');
     toggleMilestone(initId, mId);
+  }
+  const taskKey = e.target.dataset?.toggleTask;
+  if (taskKey) {
+    const [initId, taskId] = taskKey.split(':');
+    const item = initiatives.find((i) => i.id === initId);
+    const task = (item?.tasks || []).find((t) => t.id === taskId);
+    if (!task) return;
+    task.done = !task.done;
+    logActivity(`${task.done ? 'Completed' : 'Reopened'} task "${task.title}" (${task.assignee}) in ${item.title}`);
+    saveState();
+    renderAll();
+    if (activeDetailId === initId) openDetailModal(initId);
   }
 });
 
