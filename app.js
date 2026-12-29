@@ -566,6 +566,10 @@ function openDetailModal(id) {
 
   const canManageTasks = getPermissions().canAddMilestone;
 
+  const comments = item.comments || [
+    { id: 'c-1', author: item.lead, type: 'comment', text: 'Welcome everyone! Feel free to share suggestions or questions about this initiative here.', time: 'Initial' }
+  ];
+
   const updates = item.updates || [
     { text: `Initiative "${item.title}" is currently ${statusLabel(item.status).toLowerCase()} at ${item.progress}% progress.`, author: item.lead, time: 'Recent' }
   ];
@@ -682,6 +686,29 @@ function openDetailModal(id) {
         <button type="button" class="btn btn-secondary" id="btn-add-update">Post</button>
       </div>
     </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Discussion &amp; Comments (${comments.length})</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${comments.map((c) => `
+          <div class="update-item" style="border-left-color: ${c.type === 'suggestion' ? 'var(--accent)' : c.type === 'question' ? 'var(--warning)' : 'var(--purple)'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <span class="badge badge-neutral">${escapeHtml(c.type || 'comment')}</span>
+              <span class="update-meta" style="margin:0;">${escapeHtml(c.author)} · ${escapeHtml(c.time)}</span>
+            </div>
+            <div>${escapeHtml(c.text)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="add-milestone-row" style="flex-wrap:wrap;">
+        <select id="new-comment-type" style="padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); font:inherit; font-size:0.84rem; background:var(--surface);">
+          <option value="comment">Comment</option>
+          <option value="suggestion">Suggestion</option>
+          <option value="question">Question</option>
+        </select>
+        <input type="text" id="new-comment-input" placeholder="Share a suggestion, question, or comment..." style="flex:1; min-width:180px;" />
+        <button type="button" class="btn btn-secondary" id="btn-add-comment">Send</button>
+      </div>
+    </div>
   `;
 
   document.getElementById('detail-modal').hidden = false;
@@ -741,6 +768,26 @@ document.addEventListener('click', (e) => {
     renderAll();
     openDetailModal(activeDetailId);
     showToast('Milestone added');
+  }
+
+  if (e.target.id === 'btn-add-comment' && activeDetailId) {
+    const input = document.getElementById('new-comment-input');
+    const type = document.getElementById('new-comment-type').value;
+    const text = input.value.trim();
+    if (!text) return;
+    const item = initiatives.find((i) => i.id === activeDetailId);
+    if (!item) return;
+    const author = getActiveSession()?.username || 'Community Member';
+    item.comments = item.comments || [];
+    item.comments.push({ id: 'c-' + Date.now(), author, type, text, time: 'Just now' });
+    logActivity(`${author} posted a ${type} on ${item.title}`);
+    if (typeof pushNotification === 'function') {
+      pushNotification('update', `${author} added a ${type} on "${item.title}".`);
+    }
+    saveState();
+    renderAll();
+    openDetailModal(activeDetailId);
+    showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} posted`);
   }
 
   if (e.target.id === 'btn-add-update' && activeDetailId) {
