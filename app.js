@@ -1314,3 +1314,130 @@ document.getElementById('btn-logout').addEventListener('click', () => {
   await ensureDemoUser();
   applySessionUI(getActiveSession());
 })();
+
+// =========================
+// Notifications System
+// =========================
+const NOTIF_KEY = 'progressa_notifications_v1';
+
+let notifications = loadJSON(NOTIF_KEY, [
+  {
+    id: 'n-1',
+    type: 'initiative',
+    text: 'New initiative "Riverside Park Cleanup & Native Planting" is now active.',
+    time: 'Today',
+    read: false
+  },
+  {
+    id: 'n-2',
+    type: 'task',
+    text: 'Task reminder: Check assigned deliverables for Neighborhood Digital Literacy Workshop.',
+    time: 'Yesterday',
+    read: false
+  },
+  {
+    id: 'n-3',
+    type: 'update',
+    text: 'Mobile Fresh Produce Market reached 100% completion!',
+    time: '2 days ago',
+    read: true
+  }
+]);
+
+function saveNotifications() {
+  localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications.slice(0, 25)));
+}
+
+function pushNotification(type, text) {
+  notifications.unshift({
+    id: 'n-' + Date.now() + Math.floor(Math.random() * 100),
+    type,
+    text,
+    time: 'Just now',
+    read: false
+  });
+  saveNotifications();
+  renderNotifications();
+}
+
+function syncDeadlineNotifications() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  initiatives.forEach((item) => {
+    if (item.status === 'completed' || !item.due) return;
+    const due = new Date(item.due + 'T00:00:00');
+    const diffDays = Math.ceil((due - today) / 86400000);
+    if (diffDays <= 14 && diffDays >= 0) {
+      const marker = `Approaching deadline: "${item.title}"`;
+      if (!notifications.some((n) => n.text.startsWith(marker))) {
+        notifications.unshift({
+          id: 'n-dl-' + item.id,
+          type: 'deadline',
+          text: `${marker} is due in ${diffDays === 0 ? 'today' : diffDays + ' day' + (diffDays === 1 ? '' : 's')}.`,
+          time: 'Deadline Alert',
+          read: false
+        });
+      }
+    }
+  });
+  saveNotifications();
+}
+
+function renderNotifications() {
+  const listEl = document.getElementById('notif-list');
+  const badgeEl = document.getElementById('notif-badge');
+  if (!listEl || !badgeEl) return;
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+  badgeEl.hidden = unreadCount === 0;
+
+  if (!notifications.length) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:20px;">No notifications yet.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = notifications.map((n) => `
+    <div class="notif-item ${n.read ? '' : 'unread'}" data-notif-id="${n.id}">
+      <div class="notif-dot ${n.type}"></div>
+      <div class="notif-content">
+        <div>${escapeHtml(n.text)}</div>
+        <div class="notif-time">${escapeHtml(n.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('btn-notifications')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const panel = document.getElementById('notif-panel');
+  panel.hidden = !panel.hidden;
+});
+
+document.getElementById('btn-mark-all-read')?.addEventListener('click', () => {
+  notifications.forEach((n) => { n.read = true; });
+  saveNotifications();
+  renderNotifications();
+});
+
+document.getElementById('notif-list')?.addEventListener('click', (e) => {
+  const itemEl = e.target.closest('[data-notif-id]');
+  if (!itemEl) return;
+  const n = notifications.find((x) => x.id === itemEl.dataset.notifId);
+  if (n && !n.read) {
+    n.read = true;
+    saveNotifications();
+    renderNotifications();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('notif-panel');
+  const wrapper = e.target.closest('.notif-wrapper');
+  if (panel && !panel.hidden && !wrapper) {
+    panel.hidden = true;
+  }
+});
+
+syncDeadlineNotifications();
+renderNotifications();
